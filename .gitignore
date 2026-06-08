@@ -1,0 +1,8 @@
+**/bin/
+**/obj/
+FileUploadService/App_Data/
+.DS_Store
+.vs/
+*.user
+.idea/
+**/secrets.json

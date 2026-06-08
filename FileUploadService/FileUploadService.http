@@ -1,0 +1,14 @@
+@FileUploadService_HostAddress = http://localhost:5069
+
+### Upload a file
+POST {{FileUploadService_HostAddress}}/api/files
+Content-Type: multipart/form-data; boundary=upload
+
+--upload
+Content-Disposition: form-data; name="file"; filename="sample.png"
+Content-Type: image/png
+
+< ./sample.png
+--upload--
+
+###
