@@ -1,6 +1,7 @@
 @FileUploadService_HostAddress = http://localhost:5069
+@fileId = 0
 
-### Upload a file
+### 1. Upload a file
 POST {{FileUploadService_HostAddress}}/api/files
 Content-Type: multipart/form-data; boundary=upload
 
@@ -10,5 +11,10 @@ Content-Type: image/png
 
 < ./sample.png
 --upload--
+
+###
+
+### 2. Poll status (replace @fileId with id from upload response)
+GET {{FileUploadService_HostAddress}}/api/files/{{fileId}}
 
 ###

@@ -1,32 +1,45 @@
+using FileUploadService.Models;
+using FileUploadService.Services.Acceptance;
+using FileUploadService.Services.Status;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FileUploadService.Controllers;
 
 [ApiController]
 [Route("api/files")]
-public sealed class FilesController : ControllerBase
+public sealed class FilesController(
+    IFileUploadHandler handler,
+    IFileUploadStatusStore statusStore) : ControllerBase
 {
-    private const long MaxFileSizeBytes = 50 * 1024 * 1024;
-
     [HttpPost]
     [Consumes("multipart/form-data")]
-    public async Task<IActionResult> Upload(IFormFile file, CancellationToken cancellationToken)
+    [ProducesResponseType<FileUploadResponse>(StatusCodes.Status202Accepted)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<FileUploadResponse>> Upload(IFormFile file, CancellationToken cancellationToken)
     {
-        if (file is null || file.Length == 0)
-            return BadRequest("A non-empty file is required.");
+        var result = await handler.AcceptAsync(file, cancellationToken);
 
-        if (file.Length > MaxFileSizeBytes)
-            return BadRequest($"File size cannot exceed {MaxFileSizeBytes} bytes.");
+        if (result.ValidationError is not null)
+            return BadRequest(result.ValidationError);
 
-        var uploadsPath = Path.Combine(Directory.GetCurrentDirectory(), "App_Data", "uploads");
-        Directory.CreateDirectory(uploadsPath);
+        var status = result.Status!;
+        var response = new FileUploadResponse(
+            status.Id,
+            status.FileName,
+            status.Length,
+            status.State,
+            Url.ActionLink(nameof(GetStatus), values: new { id = status.Id }) ?? $"/api/files/{status.Id}");
 
-        var safeFileName = Path.GetFileName(file.FileName);
-        var storedPath = Path.Combine(uploadsPath, $"{Guid.NewGuid()}_{safeFileName}");
+        return Accepted(response.StatusUrl, response);
+    }
 
-        await using var stream = System.IO.File.Create(storedPath);
-        await file.CopyToAsync(stream, cancellationToken);
-
-        return Ok(new { fileName = safeFileName, size = file.Length });
+    [HttpGet("{id:long}")]
+    [ProducesResponseType<FileUploadStatus>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public ActionResult<FileUploadStatus> GetStatus(long id)
+    {
+        var status = statusStore.Get(id);
+        if (status is null) return NotFound();
+        return Ok(status);
     }
 }
