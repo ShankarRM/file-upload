@@ -61,6 +61,9 @@ public sealed class JsonFileUploadStatusStore : IFileUploadStatusStore, IDisposa
     public FileUploadStatus MarkProcessing(long id) =>
         Update(id, s => s with { State = FileUploadState.Processing, UpdatedAt = DateTimeOffset.UtcNow, Error = null });
 
+    public FileUploadStatus MarkScanning(long id) =>
+        Update(id, s => s with { State = FileUploadState.Scanning, UpdatedAt = DateTimeOffset.UtcNow, Error = null });
+
     public FileUploadStatus MarkCompleted(long id, string storedPath) =>
         Update(id, s => s with { State = FileUploadState.Completed, UpdatedAt = DateTimeOffset.UtcNow, StoredPath = storedPath, Error = null });
 

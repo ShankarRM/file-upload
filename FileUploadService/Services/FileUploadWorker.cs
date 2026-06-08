@@ -1,4 +1,5 @@
 using FileUploadService.Services.Queue;
+using FileUploadService.Services.Scanning;
 using FileUploadService.Services.Status;
 using FileUploadService.Services.Storage;
 using Microsoft.AspNetCore.StaticFiles;
@@ -10,6 +11,7 @@ public sealed class FileUploadWorker : BackgroundService
     private readonly IFileUploadQueue _queue;
     private readonly IFileUploadStatusStore _statusStore;
     private readonly IAzureBlobStorageService _blobService;
+    private readonly IVirusScanService _virusScanService;
     private readonly ILogger<FileUploadWorker> _logger;
     private readonly FileExtensionContentTypeProvider _contentTypeProvider = new();
 
@@ -17,11 +19,13 @@ public sealed class FileUploadWorker : BackgroundService
         IFileUploadQueue queue,
         IFileUploadStatusStore statusStore,
         IAzureBlobStorageService blobService,
+        IVirusScanService virusScanService,
         ILogger<FileUploadWorker> logger)
     {
         _queue = queue;
         _statusStore = statusStore;
         _blobService = blobService;
+        _virusScanService = virusScanService;
         _logger = logger;
     }
 
@@ -55,6 +59,21 @@ public sealed class FileUploadWorker : BackgroundService
                 contentType = "application/octet-stream";
 
             await using var stream = File.OpenRead(upload.QueuedPath);
+
+            _statusStore.MarkScanning(upload.Id);
+            var scanResult = await _virusScanService.ScanAsync(stream, cancellationToken);
+
+            if (!scanResult.IsClean)
+            {
+                stream.Position = 0;
+                await _blobService.QuarantineAsync(stream, Path.GetFileName(upload.QueuedPath), cancellationToken);
+                File.Delete(upload.QueuedPath);
+                _statusStore.MarkFailed(upload.Id, $"Virus detected: {scanResult.ThreatName}");
+                _logger.LogWarning("Virus detected in upload {UploadId}: {ThreatName}", upload.Id, scanResult.ThreatName);
+                return;
+            }
+
+            stream.Position = 0;
             await _blobService.UploadAsync(stream, blobName, contentType, cancellationToken);
 
             File.Delete(upload.QueuedPath);

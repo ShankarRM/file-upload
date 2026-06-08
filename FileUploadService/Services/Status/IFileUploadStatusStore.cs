@@ -10,6 +10,8 @@ public interface IFileUploadStatusStore
 
     FileUploadStatus MarkProcessing(long id);
 
+    FileUploadStatus MarkScanning(long id);
+
     FileUploadStatus MarkCompleted(long id, string storedPath);
 
     FileUploadStatus MarkFailed(long id, string error);

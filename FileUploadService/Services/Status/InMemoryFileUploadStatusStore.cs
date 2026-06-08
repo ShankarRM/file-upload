@@ -40,6 +40,16 @@ public sealed class InMemoryFileUploadStatusStore : IFileUploadStatusStore
         });
     }
 
+    public FileUploadStatus MarkScanning(long id)
+    {
+        return Update(id, current => current with
+        {
+            State = FileUploadState.Scanning,
+            UpdatedAt = DateTimeOffset.UtcNow,
+            Error = null
+        });
+    }
+
     public FileUploadStatus MarkCompleted(long id, string storedPath)
     {
         return Update(id, current => current with

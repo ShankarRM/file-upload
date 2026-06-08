@@ -8,5 +8,7 @@ public sealed class AzureBlobOptions
 
     public string ContainerName { get; set; } = "uploads";
 
+    public string QuarantineContainerName { get; set; } = "quarantine";
+
     public int SasExpiryMinutes { get; set; } = 60;
 }

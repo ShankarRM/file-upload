@@ -6,6 +6,7 @@ public enum FileUploadState
 {
     Queued,
     Processing,
+    Scanning,
     Completed,
     Failed
 }

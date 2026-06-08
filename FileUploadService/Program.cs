@@ -8,6 +8,8 @@ var maxFileSizeBytes = builder.Configuration
 
 builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = maxFileSizeBytes);
 
+// Add services to the container.
+
 builder.Services.Configure<FileUploadService.Services.Shared.FileUploadOptions>(
     builder.Configuration.GetSection(FileUploadService.Services.Shared.FileUploadOptions.SectionName));
 builder.Services.AddControllers();
@@ -18,11 +20,16 @@ builder.Services.AddScoped<FileUploadService.Services.Acceptance.IFileUploadHand
 builder.Services.Configure<FileUploadService.Services.Shared.AzureBlobOptions>(
     builder.Configuration.GetSection(FileUploadService.Services.Shared.AzureBlobOptions.SectionName));
 builder.Services.AddSingleton<FileUploadService.Services.Storage.IAzureBlobStorageService, FileUploadService.Services.Storage.AzureBlobStorageService>();
+builder.Services.Configure<FileUploadService.Services.Shared.ClamAvOptions>(
+    builder.Configuration.GetSection(FileUploadService.Services.Shared.ClamAvOptions.SectionName));
+builder.Services.AddSingleton<FileUploadService.Services.Scanning.IVirusScanService, FileUploadService.Services.Scanning.ClamAvScanService>();
 builder.Services.AddHostedService<FileUploadService.Services.FileUploadWorker>();
+// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
+// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
@@ -30,6 +37,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseAuthorization();
+
 app.MapControllers();
 
 await app.RunAsync();
