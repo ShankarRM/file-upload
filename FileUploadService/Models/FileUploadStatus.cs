@@ -18,4 +18,5 @@ public sealed record FileUploadStatus(
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
     [property: JsonIgnore] string? StoredPath = null,
-    string? Error = null);
+    string? Error = null,
+    string? DownloadUrl = null);

@@ -18,3 +18,8 @@ Content-Type: image/png
 GET {{FileUploadService_HostAddress}}/api/files/{{fileId}}
 
 ###
+
+### 3. Get signed URL (redirects to Azure SAS URL)
+GET {{FileUploadService_HostAddress}}/api/files/{{fileId}}/download
+
+###
