@@ -1,3 +1,4 @@
+using FileUploadService.Services.Progress;
 using FileUploadService.Services.Queue;
 using FileUploadService.Services.Scanning;
 using FileUploadService.Services.Status;
@@ -12,6 +13,7 @@ public sealed class FileUploadWorker : BackgroundService
     private readonly IFileUploadStatusStore _statusStore;
     private readonly IAzureBlobStorageService _blobService;
     private readonly IVirusScanService _virusScanService;
+    private readonly IUploadProgressNotifier _notifier;
     private readonly ILogger<FileUploadWorker> _logger;
     private readonly FileExtensionContentTypeProvider _contentTypeProvider = new();
 
@@ -20,12 +22,14 @@ public sealed class FileUploadWorker : BackgroundService
         IFileUploadStatusStore statusStore,
         IAzureBlobStorageService blobService,
         IVirusScanService virusScanService,
+        IUploadProgressNotifier notifier,
         ILogger<FileUploadWorker> logger)
     {
         _queue = queue;
         _statusStore = statusStore;
         _blobService = blobService;
         _virusScanService = virusScanService;
+        _notifier = notifier;
         _logger = logger;
     }
 
@@ -51,7 +55,7 @@ public sealed class FileUploadWorker : BackgroundService
         var upload = message.Payload;
         try
         {
-            _statusStore.MarkProcessing(upload.Id);
+            _notifier.Notify(_statusStore.MarkProcessing(upload.Id));
 
             var extension = Path.GetExtension(upload.OriginalFileName);
             var blobName = $"{upload.Id}{extension}";
@@ -61,7 +65,7 @@ public sealed class FileUploadWorker : BackgroundService
 
             await using var stream = File.OpenRead(upload.QueuedPath);
 
-            _statusStore.MarkScanning(upload.Id);
+            _notifier.Notify(_statusStore.MarkScanning(upload.Id));
             var scanResult = await _virusScanService.ScanAsync(stream, cancellationToken);
 
             if (!scanResult.IsClean)
@@ -69,7 +73,7 @@ public sealed class FileUploadWorker : BackgroundService
                 stream.Position = 0;
                 await _blobService.QuarantineAsync(stream, Path.GetFileName(upload.QueuedPath), cancellationToken);
                 File.Delete(upload.QueuedPath);
-                _statusStore.MarkFailed(upload.Id, $"Virus detected: {scanResult.ThreatName}");
+                _notifier.Notify(_statusStore.MarkFailed(upload.Id, $"Virus detected: {scanResult.ThreatName}"));
                 _logger.LogWarning("Virus detected in upload {UploadId}: {ThreatName}", upload.Id, scanResult.ThreatName);
                 await message.AckAsync(cancellationToken);
                 return;
@@ -79,7 +83,7 @@ public sealed class FileUploadWorker : BackgroundService
             await _blobService.UploadAsync(stream, blobName, contentType, cancellationToken);
 
             File.Delete(upload.QueuedPath);
-            _statusStore.MarkCompleted(upload.Id, blobName);
+            _notifier.Notify(_statusStore.MarkCompleted(upload.Id, blobName));
             await message.AckAsync(cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -89,7 +93,7 @@ public sealed class FileUploadWorker : BackgroundService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to process uploaded file {UploadId}.", upload.Id);
-            _statusStore.MarkFailed(upload.Id, ex.Message);
+            _notifier.Notify(_statusStore.MarkFailed(upload.Id, ex.Message));
             // Do not ack — Service Bus will redeliver after lock expiry.
         }
     }

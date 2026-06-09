@@ -10,6 +10,12 @@ builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 
 
 // Add services to the container.
 
+builder.Services.AddCors(options =>
+    options.AddDefaultPolicy(policy =>
+        policy.WithOrigins("http://localhost:5173")
+              .AllowAnyHeader()
+              .AllowAnyMethod()));
+
 builder.Services.Configure<FileUploadService.Services.Shared.FileUploadOptions>(
     builder.Configuration.GetSection(FileUploadService.Services.Shared.FileUploadOptions.SectionName));
 builder.Services.AddControllers();
@@ -25,6 +31,7 @@ builder.Services.AddSingleton<FileUploadService.Services.Storage.IAzureBlobStora
 builder.Services.Configure<FileUploadService.Services.Shared.ClamAvOptions>(
     builder.Configuration.GetSection(FileUploadService.Services.Shared.ClamAvOptions.SectionName));
 builder.Services.AddSingleton<FileUploadService.Services.Scanning.IVirusScanService, FileUploadService.Services.Scanning.ClamAvScanService>();
+builder.Services.AddSingleton<FileUploadService.Services.Progress.IUploadProgressNotifier, FileUploadService.Services.Progress.UploadProgressHub>();
 builder.Services.AddHostedService<FileUploadService.Services.FileUploadWorker>();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
@@ -38,6 +45,7 @@ if (app.Environment.IsDevelopment())
     app.MapScalarApiReference();
 }
 
+app.UseCors();
 app.UseAuthorization();
 
 app.MapControllers();
