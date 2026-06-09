@@ -35,9 +35,9 @@ public sealed class FileUploadWorker : BackgroundService
 
         try
         {
-            await foreach (var upload in _queue.DequeueAllAsync(stoppingToken))
+            await foreach (var message in _queue.DequeueAllAsync(stoppingToken))
             {
-                await ProcessAsync(upload, stoppingToken);
+                await ProcessAsync(message, stoppingToken);
             }
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
@@ -46,8 +46,9 @@ public sealed class FileUploadWorker : BackgroundService
         }
     }
 
-    private async Task ProcessAsync(QueuedFileUpload upload, CancellationToken cancellationToken)
+    private async Task ProcessAsync(QueueMessage<QueuedFileUpload> message, CancellationToken cancellationToken)
     {
+        var upload = message.Payload;
         try
         {
             _statusStore.MarkProcessing(upload.Id);
@@ -70,6 +71,7 @@ public sealed class FileUploadWorker : BackgroundService
                 File.Delete(upload.QueuedPath);
                 _statusStore.MarkFailed(upload.Id, $"Virus detected: {scanResult.ThreatName}");
                 _logger.LogWarning("Virus detected in upload {UploadId}: {ThreatName}", upload.Id, scanResult.ThreatName);
+                await message.AckAsync(cancellationToken);
                 return;
             }
 
@@ -78,6 +80,7 @@ public sealed class FileUploadWorker : BackgroundService
 
             File.Delete(upload.QueuedPath);
             _statusStore.MarkCompleted(upload.Id, blobName);
+            await message.AckAsync(cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -87,6 +90,7 @@ public sealed class FileUploadWorker : BackgroundService
         {
             _logger.LogError(ex, "Failed to process uploaded file {UploadId}.", upload.Id);
             _statusStore.MarkFailed(upload.Id, ex.Message);
+            // Do not ack — Service Bus will redeliver after lock expiry.
         }
     }
 }

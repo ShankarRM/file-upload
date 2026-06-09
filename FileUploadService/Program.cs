@@ -14,7 +14,9 @@ builder.Services.Configure<FileUploadService.Services.Shared.FileUploadOptions>(
     builder.Configuration.GetSection(FileUploadService.Services.Shared.FileUploadOptions.SectionName));
 builder.Services.AddControllers();
 builder.Services.AddSingleton<FileUploadService.Services.Shared.SnowflakeIdGenerator>();
-builder.Services.AddSingleton<FileUploadService.Services.Queue.IFileUploadQueue, FileUploadService.Services.Queue.FileUploadQueue>();
+builder.Services.Configure<FileUploadService.Services.Shared.ServiceBusOptions>(
+    builder.Configuration.GetSection(FileUploadService.Services.Shared.ServiceBusOptions.SectionName));
+builder.Services.AddSingleton<FileUploadService.Services.Queue.IFileUploadQueue, FileUploadService.Services.Queue.ServiceBusFileUploadQueue>();
 builder.Services.AddSingleton<FileUploadService.Services.Status.IFileUploadStatusStore, FileUploadService.Services.Status.JsonFileUploadStatusStore>();
 builder.Services.AddScoped<FileUploadService.Services.Acceptance.IFileUploadHandler, FileUploadService.Services.Acceptance.FileUploadHandler>();
 builder.Services.Configure<FileUploadService.Services.Shared.AzureBlobOptions>(

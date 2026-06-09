@@ -4,5 +4,5 @@ public interface IFileUploadQueue
 {
     ValueTask QueueAsync(QueuedFileUpload upload, CancellationToken cancellationToken);
 
-    IAsyncEnumerable<QueuedFileUpload> DequeueAllAsync(CancellationToken cancellationToken);
+    IAsyncEnumerable<QueueMessage<QueuedFileUpload>> DequeueAllAsync(CancellationToken cancellationToken);
 }

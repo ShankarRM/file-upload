@@ -24,8 +24,12 @@ public sealed class FileUploadQueue : IFileUploadQueue
         return _channel.Writer.WriteAsync(upload, cancellationToken);
     }
 
-    public IAsyncEnumerable<QueuedFileUpload> DequeueAllAsync(CancellationToken cancellationToken)
+    public async IAsyncEnumerable<QueueMessage<QueuedFileUpload>> DequeueAllAsync(
+        [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        return _channel.Reader.ReadAllAsync(cancellationToken);
+        await foreach (var upload in _channel.Reader.ReadAllAsync(cancellationToken))
+        {
+            yield return new QueueMessage<QueuedFileUpload>(upload, _ => ValueTask.CompletedTask);
+        }
     }
 }
