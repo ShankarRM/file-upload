@@ -1,9 +1,17 @@
-export type FileUploadState =
-  | 'Queued'
-  | 'Processing'
-  | 'Scanning'
-  | 'Completed'
-  | 'Failed';
+export enum FileUploadState {
+  Queued = 'Queued',
+  Processing = 'Processing',
+  Scanning = 'Scanning',
+  Completed = 'Completed',
+  Failed = 'Failed',
+}
+
+export enum UploadPhase {
+  Uploading = 'uploading',
+  Processing = 'processing',
+  Done = 'done',
+  Error = 'error',
+}
 
 export interface FileUploadStatus {
   id: string;
@@ -29,5 +37,5 @@ export interface UploadEntry {
   file: File;
   uploadProgress: number;
   status?: FileUploadStatus;
-  phase: 'uploading' | 'processing' | 'done' | 'error';
+  phase: UploadPhase;
 }

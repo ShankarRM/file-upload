@@ -1,17 +1,23 @@
-import type { UploadEntry, FileUploadState } from '../types';
+import { FileUploadState, UploadPhase } from '../types';
+import type { UploadEntry } from '../types';
 
 interface Props {
   entry: UploadEntry;
 }
 
-const STATE_STEPS: FileUploadState[] = ['Queued', 'Processing', 'Scanning', 'Completed'];
+const STATE_STEPS: FileUploadState[] = [
+  FileUploadState.Queued,
+  FileUploadState.Processing,
+  FileUploadState.Scanning,
+  FileUploadState.Completed,
+];
 
 const STATE_LABEL: Record<FileUploadState, string> = {
-  Queued: 'Queued',
-  Processing: 'Processing',
-  Scanning: 'Scanning',
-  Completed: 'Completed',
-  Failed: 'Failed',
+  [FileUploadState.Queued]: 'Queued',
+  [FileUploadState.Processing]: 'Processing',
+  [FileUploadState.Scanning]: 'Scanning',
+  [FileUploadState.Completed]: 'Completed',
+  [FileUploadState.Failed]: 'Failed',
 };
 
 function formatBytes(bytes: number) {
@@ -30,10 +36,10 @@ const BADGE_STYLES: Record<BadgeVariant, string> = {
 };
 
 function getBadgeVariant(state: FileUploadState, current?: FileUploadState): BadgeVariant {
-  if (!current || current === 'Failed') return 'idle';
+  if (!current || current === FileUploadState.Failed) return 'idle';
   const thisIdx = STATE_STEPS.indexOf(state);
   const currentIdx = STATE_STEPS.indexOf(current);
-  if (state === current) return current === 'Completed' ? 'success' : 'active';
+  if (state === current) return current === FileUploadState.Completed ? 'success' : 'active';
   if (thisIdx < currentIdx) return 'passed';
   return 'idle';
 }
@@ -70,7 +76,7 @@ export default function UploadCard({ entry }: Props) {
           <p className="text-sm font-medium text-gray-800 truncate">{file.name}</p>
           <p className="text-xs text-gray-400">{formatBytes(file.size)}</p>
         </div>
-        {phase === 'done' && status?.downloadUrl && (
+        {phase === UploadPhase.Done && status?.downloadUrl && (
           <a
             href={status.downloadUrl}
             target="_blank"
@@ -80,7 +86,7 @@ export default function UploadCard({ entry }: Props) {
             Download
           </a>
         )}
-        {phase === 'error' && (
+        {phase === UploadPhase.Error && (
           <span className="shrink-0 text-xs bg-red-100 text-red-600 px-2 py-1 rounded-lg">
             Failed
           </span>
@@ -102,7 +108,7 @@ export default function UploadCard({ entry }: Props) {
       </div>
 
       {/* Pipeline states */}
-      {phase !== 'uploading' && (
+      {phase !== UploadPhase.Uploading && (
         <div className="space-y-2">
           <div className="flex items-center gap-2 flex-wrap">
             {STATE_STEPS.map((s, i) => (
@@ -112,7 +118,7 @@ export default function UploadCard({ entry }: Props) {
               </span>
             ))}
           </div>
-          {phase === 'error' && status?.error && (
+          {phase === UploadPhase.Error && status?.error && (
             <p className="text-xs text-red-500 bg-red-50 px-2 py-1 rounded">{status.error}</p>
           )}
         </div>

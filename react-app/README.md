@@ -1,73 +1,93 @@
-# React + TypeScript + Vite
+# File Upload — React Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React + TypeScript + Vite frontend for the FileUploadService API.
 
-Currently, two official plugins are available:
+## Prerequisites
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Node.js 18+
+- FileUploadService running on `http://localhost:5069` (see root README)
 
-## React Compiler
+## Setup
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+### 1. Install dependencies
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+cd react-app
+npm install
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+### 2. Configure environment
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+Copy the example env file and set the API base URL:
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
+```bash
+cp .env .env.local
+```
+
+`.env.local`:
+```
+VITE_API_BASE_URL=http://localhost:5069
+```
+
+> `.env` holds the default dev value. Override in `.env.local` — it is gitignored.
+
+### 3. Start the dev server
+
+```bash
+npm run dev
+```
+
+Opens at `http://localhost:5173`.
+
+## Scripts
+
+| Command | Description |
+|---|---|
+| `npm run dev` | Start dev server with HMR |
+| `npm run build` | Type-check and build to `dist/` |
+| `npm run preview` | Preview the production build locally |
+
+## Project Structure
+
+```
+src/
+├── api/
+│   ├── axiosClient.ts     # Axios instance — baseURL, request/response interceptors
+│   └── uploadApi.ts       # uploadFile() and streamProgress() functions
+├── components/
+│   ├── UploadZone.tsx     # Drag-and-drop / click-to-browse file picker
+│   └── UploadCard.tsx     # Per-file progress card with pipeline step badges
+├── hooks/
+│   └── useFileUpload.ts   # Upload state and orchestration logic
+├── types.ts               # Shared TypeScript types and enums
+└── App.tsx                # Root component
+```
+
+## Adding interceptors
+
+Request and response interceptors live in `src/api/axiosClient.ts`:
+
+```ts
+// Add an auth header to every request
+apiClient.interceptors.request.use((config) => {
+  config.headers.Authorization = `Bearer ${getToken()}`;
+  return config;
+});
+
+// Redirect to login on 401
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) window.location.href = '/login';
+    return Promise.reject(error);
   },
-])
+);
+```
+
+## Pointing to a different API
+
+Change `VITE_API_BASE_URL` in `.env.local` (dev) or set it as a build-time environment variable for staging/production:
+
+```bash
+VITE_API_BASE_URL=https://api.example.com npm run build
 ```
