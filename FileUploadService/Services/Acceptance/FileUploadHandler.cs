@@ -2,6 +2,7 @@ using FileUploadService.Models;
 using FileUploadService.Services.Queue;
 using FileUploadService.Services.Shared;
 using FileUploadService.Services.Status;
+using IdGen;
 using Microsoft.Extensions.Options;
 
 namespace FileUploadService.Services.Acceptance;
@@ -12,20 +13,20 @@ public sealed class FileUploadHandler : IFileUploadHandler
     private readonly IFileUploadStatusStore _statusStore;
     private readonly FileUploadOptions _options;
     private readonly IWebHostEnvironment _environment;
-    private readonly SnowflakeIdGenerator _snowflake;
+    private readonly IdGenerator _idGenerator;
 
     public FileUploadHandler(
         IFileUploadQueue queue,
         IFileUploadStatusStore statusStore,
         IOptions<FileUploadOptions> options,
         IWebHostEnvironment environment,
-        SnowflakeIdGenerator snowflake)
+        IdGenerator idGenerator)
     {
         _queue = queue;
         _statusStore = statusStore;
         _options = options.Value;
         _environment = environment;
-        _snowflake = snowflake;
+        _idGenerator = idGenerator;
     }
 
     public async Task<FileAcceptResult> AcceptAsync(IFormFile file, CancellationToken cancellationToken)
@@ -36,7 +37,7 @@ public sealed class FileUploadHandler : IFileUploadHandler
         if (file.Length > _options.MaxFileSizeBytes)
             return new FileAcceptResult($"File size cannot exceed {_options.MaxFileSizeBytes} bytes.", null);
 
-        var id = _snowflake.NewId();
+        var id = _idGenerator.CreateId();
         var createdAt = DateTimeOffset.UtcNow;
         var safeFileName = Path.GetFileName(file.FileName);
         var queuedPath = Path.Combine(ResolvePath(_options.QueuePath), $"{id}.upload");

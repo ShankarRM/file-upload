@@ -11,6 +11,7 @@ using Microsoft.Extensions.Options;
 
 namespace FileUploadService.Controllers;
 
+/// <summary>Manages file upload lifecycle: accept, status polling, download redirect, and SSE progress stream.</summary>
 [ApiController]
 [Route("api/files")]
 public sealed class FilesController(
@@ -20,12 +21,14 @@ public sealed class FilesController(
     IOptions<AzureBlobOptions> blobOptions,
     IUploadProgressNotifier progressNotifier) : ControllerBase
 {
+    // CamelCase enum names required by the React client; shared across SSE and status responses.
     private static readonly JsonSerializerOptions _sseJsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) }
     };
 
+    /// <summary>Accepts a file, enqueues it for virus scan + blob upload, and returns 202 with a status URL.</summary>
     [HttpPost]
     [Consumes("multipart/form-data")]
     [ProducesResponseType<FileUploadResponse>(StatusCodes.Status202Accepted)]
@@ -48,6 +51,7 @@ public sealed class FilesController(
         return Accepted(response.StatusUrl, response);
     }
 
+    /// <summary>Returns current upload status; injects a short-lived SAS download URL when the file is completed.</summary>
     [HttpGet("{id:long}")]
     [ProducesResponseType<FileUploadStatus>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -67,6 +71,7 @@ public sealed class FilesController(
         return Ok(status);
     }
 
+    /// <summary>Issues a 302 redirect to a short-lived Azure Blob SAS URL for direct download.</summary>
     [HttpGet("{id:long}/download")]
     [ProducesResponseType(StatusCodes.Status302Found)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -85,6 +90,10 @@ public sealed class FilesController(
         return Redirect(url.ToString());
     }
 
+    /// <summary>
+    /// Streams upload progress as Server-Sent Events (text/event-stream).
+    /// Emits a JSON <see cref="FileUploadStatus"/> event per state transition; closes stream on Completed or Failed.
+    /// </summary>
     [HttpGet("{id:long}/progress")]
     public async Task StreamProgress(long id, CancellationToken cancellationToken)
     {
@@ -97,6 +106,7 @@ public sealed class FilesController(
 
         Response.Headers["Content-Type"] = "text/event-stream";
         Response.Headers["Cache-Control"] = "no-cache";
+        // Disable Nginx proxy buffering so events reach the client immediately.
         Response.Headers["X-Accel-Buffering"] = "no";
 
         await foreach (var s in progressNotifier.WatchAsync(id, status, cancellationToken))

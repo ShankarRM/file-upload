@@ -19,7 +19,12 @@ builder.Services.AddCors(options =>
 builder.Services.Configure<FileUploadService.Services.Shared.FileUploadOptions>(
     builder.Configuration.GetSection(FileUploadService.Services.Shared.FileUploadOptions.SectionName));
 builder.Services.AddControllers();
-builder.Services.AddSingleton<FileUploadService.Services.Shared.SnowflakeIdGenerator>();
+builder.Services.AddSingleton<IdGen.IdGenerator>(_ =>
+{
+    var epoch = new DateTimeOffset(2024, 1, 1, 0, 0, 0, TimeSpan.Zero);
+    var options = new IdGen.IdGeneratorOptions(timeSource: new IdGen.DefaultTimeSource(epoch));
+    return new IdGen.IdGenerator(0, options);
+});
 builder.Services.Configure<FileUploadService.Services.Shared.ServiceBusOptions>(
     builder.Configuration.GetSection(FileUploadService.Services.Shared.ServiceBusOptions.SectionName));
 builder.Services.AddSingleton<FileUploadService.Services.Queue.IFileUploadQueue, FileUploadService.Services.Queue.ServiceBusFileUploadQueue>();
@@ -32,6 +37,7 @@ builder.Services.Configure<FileUploadService.Services.Shared.ClamAvOptions>(
     builder.Configuration.GetSection(FileUploadService.Services.Shared.ClamAvOptions.SectionName));
 builder.Services.AddSingleton<FileUploadService.Services.Scanning.IVirusScanService, FileUploadService.Services.Scanning.ClamAvScanService>();
 builder.Services.AddSingleton<FileUploadService.Services.Progress.IUploadProgressNotifier, FileUploadService.Services.Progress.UploadProgressHub>();
+builder.Services.AddSingleton<FileUploadService.Services.IUploadFileProcessor, FileUploadService.Services.UploadFileProcessor>();
 builder.Services.AddHostedService<FileUploadService.Services.FileUploadWorker>();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();

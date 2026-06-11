@@ -13,9 +13,9 @@ public sealed class FileUploadQueue : IFileUploadQueue
         var capacity = Math.Max(1, options.Value.ChannelCapacity);
         _channel = Channel.CreateBounded<QueuedFileUpload>(new BoundedChannelOptions(capacity)
         {
-            FullMode = BoundedChannelFullMode.Wait,
-            SingleReader = true,
-            SingleWriter = false
+            FullMode = BoundedChannelFullMode.Wait, // block producer when full — no silent drops
+            SingleReader = true,                    // one worker reads; skips read-side sync overhead
+            SingleWriter = false                    // many HTTP threads write concurrently
         });
     }
 
@@ -29,7 +29,7 @@ public sealed class FileUploadQueue : IFileUploadQueue
     {
         await foreach (var upload in _channel.Reader.ReadAllAsync(cancellationToken))
         {
-            yield return new QueueMessage<QueuedFileUpload>(upload, _ => ValueTask.CompletedTask);
+            yield return new QueueMessage<QueuedFileUpload>(upload, _ => ValueTask.CompletedTask); // no-op ack — in-memory, nothing to acknowledge
         }
     }
 }

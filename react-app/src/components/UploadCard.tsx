@@ -20,25 +20,42 @@ function formatBytes(bytes: number) {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
+type BadgeVariant = 'idle' | 'active' | 'passed' | 'success';
+
+const BADGE_STYLES: Record<BadgeVariant, string> = {
+  idle:    'bg-gray-100 text-gray-400',
+  active:  'bg-blue-100 text-blue-700 animate-pulse',
+  passed:  'bg-green-100 text-green-700',
+  success: 'bg-green-600 text-white',
+};
+
+function getBadgeVariant(state: FileUploadState, current?: FileUploadState): BadgeVariant {
+  if (!current || current === 'Failed') return 'idle';
+  const thisIdx = STATE_STEPS.indexOf(state);
+  const currentIdx = STATE_STEPS.indexOf(current);
+  if (state === current) return current === 'Completed' ? 'success' : 'active';
+  if (thisIdx < currentIdx) return 'passed';
+  return 'idle';
+}
+
 function StepBadge({ state, current }: { state: FileUploadState; current?: FileUploadState }) {
-  const steps = STATE_STEPS;
-  const currentIdx = current ? steps.indexOf(current) : -1;
-  const thisIdx = steps.indexOf(state);
+  const variant = getBadgeVariant(state, current);
+  const cls = `text-xs px-2 py-0.5 rounded-full font-medium ${BADGE_STYLES[variant]}`;
 
-  let cls = 'text-xs px-2 py-0.5 rounded-full font-medium ';
-  if (current === 'Failed') {
-    cls += thisIdx <= currentIdx
-      ? 'bg-gray-100 text-gray-400'
-      : 'bg-gray-100 text-gray-300';
-  } else if (current === state) {
-    cls += 'bg-blue-100 text-blue-700 animate-pulse';
-  } else if (thisIdx < currentIdx) {
-    cls += 'bg-green-100 text-green-700';
-  } else {
-    cls += 'bg-gray-100 text-gray-400';
-  }
-
-  return <span className={cls}>{STATE_LABEL[state]}</span>;
+  return (
+    <span className={cls}>
+      {variant === 'success' ? (
+        <span className="flex items-center gap-1">
+          <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+          </svg>
+          {STATE_LABEL[state]}
+        </span>
+      ) : (
+        STATE_LABEL[state]
+      )}
+    </span>
+  );
 }
 
 export default function UploadCard({ entry }: Props) {
