@@ -7,6 +7,7 @@ services:
       - clamav-db:/var/lib/clamav
     environment:
       - CLAMAV_NO_FRESHCLAMD=false
+      - CLAMD_CONF_StreamMaxLength=200M
     healthcheck:
       test: ["CMD", "clamdcheck.sh"]
       interval: 30s

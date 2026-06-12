@@ -55,8 +55,11 @@ public sealed class UploadFileProcessor : IUploadFileProcessor
 
             await using var stream = File.OpenRead(upload.QueuedPath);
 
-            _notifier.Notify(_statusStore.MarkScanning(upload.Id));
-            var scanResult = await _virusScanService.ScanAsync(stream, cancellationToken);
+            var scanningStatus = _statusStore.MarkScanning(upload.Id);
+            _notifier.Notify(scanningStatus);
+            await using var progressStream = new Scanning.ProgressTrackingStream(stream, upload.Length,
+                pct => _notifier.Notify(scanningStatus with { ScanProgress = pct }));
+            var scanResult = await _virusScanService.ScanAsync(progressStream, cancellationToken);
 
             if (!scanResult.IsClean)
             {

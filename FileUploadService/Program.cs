@@ -8,6 +8,8 @@ var maxFileSizeBytes = builder.Configuration
 
 builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = maxFileSizeBytes);
 
+builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(o => o.MultipartBodyLengthLimit = maxFileSizeBytes);
+
 // Add services to the container.
 
 builder.Services.AddCors(options =>

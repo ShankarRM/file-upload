@@ -1,4 +1,28 @@
-# FileUploadService
+# File Upload
+
+Full-stack file upload system — ASP.NET Core 9 API backend with a React + TypeScript frontend.
+
+- **Backend** (`FileUploadService/`) — async upload pipeline, ClamAV virus scan, Azure Blob Storage, Server-Sent Events progress stream
+- **Frontend** (`react-app/`) — drag-and-drop upload UI with real-time pipeline progress (see [`react-app/README.md`](react-app/README.md))
+
+## Quickstart (full stack)
+
+```bash
+# Terminal 1 — start Azurite (local blob storage)
+docker run -p 10000:10000 -p 10001:10001 -p 10002:10002 mcr.microsoft.com/azure-storage/azurite
+
+# Terminal 2 — start the API
+cd FileUploadService && dotnet run
+
+# Terminal 3 — start the React dev server
+cd react-app && npm install && npm run dev
+```
+
+API: `http://localhost:5069` — Frontend: `http://localhost:5173`
+
+---
+
+## Backend: FileUploadService
 
 ASP.NET Core 9 Web API for async file uploads to Azure Blob Storage with SAS URL retrieval.
 

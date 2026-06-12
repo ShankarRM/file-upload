@@ -12,6 +12,7 @@ public enum FileUploadState
 }
 
 public sealed record FileUploadStatus(
+    [property: JsonNumberHandling(JsonNumberHandling.WriteAsString | JsonNumberHandling.AllowReadingFromString)]
     long Id,
     string FileName,
     long Length,
@@ -20,4 +21,5 @@ public sealed record FileUploadStatus(
     DateTimeOffset UpdatedAt,
     [property: JsonIgnore] string? StoredPath = null,
     string? Error = null,
-    string? DownloadUrl = null);
+    string? DownloadUrl = null,
+    int? ScanProgress = null);

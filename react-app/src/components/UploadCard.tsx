@@ -107,6 +107,22 @@ export default function UploadCard({ entry }: Props) {
         </div>
       </div>
 
+      {/* Scan progress bar — visible only while ClamAV is scanning */}
+      {currentState === FileUploadState.Scanning && (
+        <div>
+          <div className="flex justify-between text-xs text-gray-400 mb-1">
+            <span>Scanning</span>
+            <span>{status?.scanProgress ?? 0}%</span>
+          </div>
+          <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
+            <div
+              className="h-full bg-amber-400 rounded-full transition-all duration-300"
+              style={{ width: `${status?.scanProgress ?? 0}%` }}
+            />
+          </div>
+        </div>
+      )}
+
       {/* Pipeline states */}
       {phase !== UploadPhase.Uploading && (
         <div className="space-y-2">

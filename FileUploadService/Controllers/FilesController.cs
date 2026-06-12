@@ -25,7 +25,7 @@ public sealed class FilesController(
     private static readonly JsonSerializerOptions _sseJsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) }
+        Converters = { new JsonStringEnumConverter() }
     };
 
     /// <summary>Accepts a file, enqueues it for virus scan + blob upload, and returns 202 with a status URL.</summary>

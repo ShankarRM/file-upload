@@ -22,6 +22,7 @@ export interface FileUploadStatus {
   updatedAt: string;
   error?: string;
   downloadUrl?: string;
+  scanProgress?: number;
 }
 
 export interface FileUploadResponse {
