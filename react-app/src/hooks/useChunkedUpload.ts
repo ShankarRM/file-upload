@@ -49,12 +49,13 @@ export function useChunkedUpload() {
         }
       }
 
-      const totalChunks = Math.ceil(file.size / chunkSize);
+      let totalChunks = Math.ceil(file.size / chunkSize);
 
       if (!sessionId) {
         const init = await initSession({ fileName: file.name, totalSize: file.size, totalChunks });
         sessionId = init.sessionId;
         chunkSize = init.recommendedChunkSizeBytes;
+        totalChunks = init.totalChunks;
         localStorage.setItem(sessionKey(file), sessionId);
       }
 

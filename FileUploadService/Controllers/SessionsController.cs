@@ -10,7 +10,7 @@ using Microsoft.Extensions.Options;
 namespace FileUploadService.Controllers;
 
 public sealed record InitSessionRequest(string FileName, long TotalSize, int TotalChunks);
-public sealed record InitSessionResponse(string SessionId, int RecommendedChunkSizeBytes);
+public sealed record InitSessionResponse(string SessionId, int RecommendedChunkSizeBytes, int TotalChunks);
 public sealed record ChunkAckResponse(string SessionId, int ChunkIndex, int[] ReceivedChunks);
 
 [ApiController]
@@ -29,8 +29,10 @@ public sealed class SessionsController(
     {
         var sessionId = Guid.NewGuid().ToString("N");
         Directory.CreateDirectory(ResolveChunkPath());
-        sessionStore.Create(sessionId, Path.GetFileName(request.FileName), request.TotalSize, request.TotalChunks);
-        return Ok(new InitSessionResponse(sessionId, options.Value.RecommendedChunkSizeBytes));
+        var chunkSize = options.Value.RecommendedChunkSizeBytes;
+        var totalChunks = (int)Math.Max(1, Math.Ceiling((double)request.TotalSize / chunkSize));
+        sessionStore.Create(sessionId, Path.GetFileName(request.FileName), request.TotalSize, totalChunks);
+        return Ok(new InitSessionResponse(sessionId, chunkSize, totalChunks));
     }
 
     [HttpGet("{sessionId}")]

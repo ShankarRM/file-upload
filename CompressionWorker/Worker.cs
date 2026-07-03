@@ -52,20 +52,31 @@ public sealed class Worker(
 
                 var blobClient = containerClient.GetBlobClient(evt.BlobName);
 
-                var download = await blobClient.DownloadStreamingAsync(cancellationToken: stoppingToken);
-                await using var downloadStream = download.Value.Content;
-                var compressed = await compressor.CompressAsync(downloadStream, stoppingToken);
+                var properties = await blobClient.GetPropertiesAsync(cancellationToken: stoppingToken);
+                long compressedSize;
 
-                var headers = new BlobHttpHeaders { ContentType = evt.ContentType, ContentEncoding = "gzip" };
-                await blobClient.UploadAsync(compressed, new BlobUploadOptions { HttpHeaders = headers }, stoppingToken);
+                if (properties.Value.ContentEncoding == "gzip")
+                {
+                    compressedSize = properties.Value.ContentLength;
+                }
+                else
+                {
+                    var download = await blobClient.DownloadStreamingAsync(cancellationToken: stoppingToken);
+                    await using var downloadStream = download.Value.Content;
+                    var compressed = await compressor.CompressAsync(downloadStream, stoppingToken);
+
+                    var headers = new BlobHttpHeaders { ContentType = evt.ContentType, ContentEncoding = "gzip" };
+                    await blobClient.UploadAsync(compressed, new BlobUploadOptions { HttpHeaders = headers }, stoppingToken);
+                    compressedSize = compressed.Length;
+                }
 
                 var callbackUrl = $"{uploadApiBase}/api/internal/files/{evt.Id}/compression";
-                var body = JsonContent.Create(new { compressedSize = compressed.Length });
+                var body = JsonContent.Create(new { compressedSize });
                 var response = await httpClient.PostAsync(callbackUrl, body, stoppingToken);
                 response.EnsureSuccessStatusCode();
 
                 await receiver.CompleteMessageAsync(message, stoppingToken);
-                logger.LogInformation("Compressed blob {BlobName} for upload {Id}: {Size} bytes", evt.BlobName, evt.Id, compressed.Length);
+                logger.LogInformation("Compressed blob {BlobName} for upload {Id}: {Size} bytes", evt.BlobName, evt.Id, compressedSize);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {

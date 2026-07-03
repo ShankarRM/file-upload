@@ -44,6 +44,7 @@ export interface InitSessionRequest {
 export interface InitSessionResponse {
   sessionId: string;
   recommendedChunkSizeBytes: number;
+  totalChunks: number;
 }
 
 export interface ChunkAckResponse {
