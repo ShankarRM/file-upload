@@ -41,6 +41,8 @@ builder.Services.AddSingleton<FileUploadService.Services.Scanning.IVirusScanServ
 builder.Services.AddSingleton<FileUploadService.Services.Progress.IUploadProgressNotifier, FileUploadService.Services.Progress.UploadProgressHub>();
 builder.Services.AddSingleton<FileUploadService.Services.IUploadFileProcessor, FileUploadService.Services.UploadFileProcessor>();
 builder.Services.AddHostedService<FileUploadService.Services.FileUploadWorker>();
+builder.Services.AddSingleton<FileUploadService.Services.Chunking.IChunkSessionStore, FileUploadService.Services.Chunking.InMemoryChunkSessionStore>();
+builder.Services.AddHostedService<FileUploadService.Services.Chunking.ChunkSessionCleanupWorker>();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 

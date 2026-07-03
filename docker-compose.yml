@@ -15,5 +15,61 @@ services:
       retries: 5
       start_period: 120s
 
+  upload-api:
+    build:
+      context: .
+      dockerfile: FileUploadService/Dockerfile
+    ports:
+      - "5069:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - FileUpload__QueuePath=/data/upload-queue
+      - FileUpload__ChunkPath=/data/upload-chunks
+      - ServiceBus__ConnectionString=${SERVICEBUS_CONNECTION_STRING}
+      - ServiceBus__QueueName=file-uploads
+      - ServiceBus__TopicName=file-events
+      - AzureBlob__ConnectionString=${AZUREBLOB_CONNECTION_STRING}
+      - AzureBlob__ContainerName=uploads
+      - AzureBlob__QuarantineContainerName=quarantine
+      - AzureBlob__SasExpiryMinutes=60
+      - ClamAv__Host=clamav
+      - ClamAv__Port=3310
+    volumes:
+      - upload-data:/data
+    depends_on:
+      clamav:
+        condition: service_healthy
+
+  compression-worker:
+    build:
+      context: .
+      dockerfile: CompressionWorker/Dockerfile
+    environment:
+      - DOTNET_ENVIRONMENT=Production
+      - ServiceBus__ConnectionString=${SERVICEBUS_CONNECTION_STRING}
+      - ServiceBus__TopicName=file-events
+      - ServiceBus__CompressionSubscription=compression-sub
+      - AzureBlob__ConnectionString=${AZUREBLOB_CONNECTION_STRING}
+      - AzureBlob__ContainerName=uploads
+      - UploadApi__BaseUrl=http://upload-api:8080
+    depends_on:
+      - upload-api
+
+  thumbnail-worker:
+    build:
+      context: .
+      dockerfile: ThumbnailWorker/Dockerfile
+    environment:
+      - DOTNET_ENVIRONMENT=Production
+      - ServiceBus__ConnectionString=${SERVICEBUS_CONNECTION_STRING}
+      - ServiceBus__TopicName=file-events
+      - ServiceBus__ThumbnailSubscription=thumbnail-sub
+      - AzureBlob__ConnectionString=${AZUREBLOB_CONNECTION_STRING}
+      - AzureBlob__ContainerName=uploads
+      - UploadApi__BaseUrl=http://upload-api:8080
+    depends_on:
+      - upload-api
+
 volumes:
   clamav-db:
+  upload-data:

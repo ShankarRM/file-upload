@@ -52,16 +52,22 @@ Opens at `http://localhost:5173`.
 ```
 src/
 ├── api/
-│   ├── axiosClient.ts     # Axios instance — baseURL, request/response interceptors
-│   └── uploadApi.ts       # uploadFile() and streamProgress() functions
+│   ├── axiosClient.ts       # Axios instance — baseURL, request/response interceptors
+│   ├── uploadApi.ts         # uploadFile() and streamProgress() functions
+│   └── chunkedUploadApi.ts  # initSession(), getSession(), uploadChunk(), completeSession()
 ├── components/
 │   ├── UploadZone.tsx     # Drag-and-drop / click-to-browse file picker
 │   └── UploadCard.tsx     # Per-file progress card with pipeline step badges
 ├── hooks/
-│   └── useFileUpload.ts   # Upload state and orchestration logic
+│   ├── useFileUpload.ts        # Direct-upload state and orchestration logic
+│   └── useChunkedUpload.ts     # Resumable chunked-upload orchestration (files > 10 MB)
 ├── types.ts               # Shared TypeScript types and enums
-└── App.tsx                # Root component
+└── App.tsx                # Root component — routes each file to direct or chunked upload
 ```
+
+## Chunked uploads
+
+Files over 10 MB (`CHUNK_THRESHOLD` in `useChunkedUpload.ts`) are uploaded in 5 MB chunks via `POST /api/files/sessions`, `PUT /api/files/sessions/{sessionId}/chunks/{i}`, and `POST /api/files/sessions/{sessionId}/complete`. The in-progress `sessionId` is persisted in `localStorage` (keyed by file name + size), so refreshing the page or retrying a failed chunk resumes the same session instead of re-uploading from scratch — `useChunkedUpload` calls `GET /api/files/sessions/{sessionId}` on mount to fetch which chunks the server already has.
 
 ## Adding interceptors
 

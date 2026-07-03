@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace FileUploadService.Models;
 
+
 public enum FileUploadState
 {
     Queued,
@@ -22,4 +23,7 @@ public sealed record FileUploadStatus(
     [property: JsonIgnore] string? StoredPath = null,
     string? Error = null,
     string? DownloadUrl = null,
-    int? ScanProgress = null);
+    int? ScanProgress = null,
+    long? CompressedSize = null,
+    [property: JsonIgnore] ThumbnailBlobNames? ThumbnailBlobNames = null,
+    ThumbnailUrls? Thumbnails = null);

@@ -1,9 +1,13 @@
+using System.Text.Json;
+using Azure.Messaging.ServiceBus;
 using FileUploadService.Services.Progress;
 using FileUploadService.Services.Queue;
 using FileUploadService.Services.Scanning;
+using FileUploadService.Services.Shared;
 using FileUploadService.Services.Status;
 using FileUploadService.Services.Storage;
 using Microsoft.AspNetCore.StaticFiles;
+using Microsoft.Extensions.Options;
 
 namespace FileUploadService.Services;
 
@@ -17,27 +21,47 @@ public interface IUploadFileProcessor
     Task ProcessAsync(QueueMessage<QueuedFileUpload> message, CancellationToken cancellationToken);
 }
 
-public sealed class UploadFileProcessor : IUploadFileProcessor
+public sealed class UploadFileProcessor : IUploadFileProcessor, IAsyncDisposable
 {
+    private static readonly HashSet<string> _imageContentTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "image/jpeg", "image/png", "image/gif", "image/webp", "image/bmp", "image/tiff"
+    };
+
     private readonly IFileUploadStatusStore _statusStore;
     private readonly IAzureBlobStorageService _blobService;
     private readonly IVirusScanService _virusScanService;
     private readonly IUploadProgressNotifier _notifier;
     private readonly ILogger<UploadFileProcessor> _logger;
     private readonly FileExtensionContentTypeProvider _contentTypeProvider = new();
+    private readonly ServiceBusSender? _topicSender;
 
     public UploadFileProcessor(
         IFileUploadStatusStore statusStore,
         IAzureBlobStorageService blobService,
         IVirusScanService virusScanService,
         IUploadProgressNotifier notifier,
-        ILogger<UploadFileProcessor> logger)
+        ILogger<UploadFileProcessor> logger,
+        IOptions<ServiceBusOptions> serviceBusOptions)
     {
         _statusStore = statusStore;
         _blobService = blobService;
         _virusScanService = virusScanService;
         _notifier = notifier;
         _logger = logger;
+
+        var opts = serviceBusOptions.Value;
+        if (!string.IsNullOrEmpty(opts.ConnectionString) && !string.IsNullOrEmpty(opts.TopicName))
+        {
+            var client = new ServiceBusClient(opts.ConnectionString);
+            _topicSender = client.CreateSender(opts.TopicName);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_topicSender is not null)
+            await _topicSender.DisposeAsync();
     }
 
     public async Task ProcessAsync(QueueMessage<QueuedFileUpload> message, CancellationToken cancellationToken)
@@ -78,6 +102,19 @@ public sealed class UploadFileProcessor : IUploadFileProcessor
             File.Delete(upload.QueuedPath);
             _notifier.Notify(_statusStore.MarkCompleted(upload.Id, blobName));
             await message.AckAsync(cancellationToken);
+
+            if (_topicSender is not null)
+            {
+                var isImage = _imageContentTypes.Contains(contentType);
+                var eventJson = JsonSerializer.Serialize(new
+                {
+                    Id = upload.Id,
+                    BlobName = blobName,
+                    ContentType = contentType,
+                    IsImage = isImage
+                });
+                await _topicSender.SendMessageAsync(new ServiceBusMessage(eventJson), CancellationToken.None);
+            }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

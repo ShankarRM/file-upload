@@ -71,6 +71,12 @@ public sealed class InMemoryFileUploadStatusStore : IFileUploadStatusStore
         });
     }
 
+    public FileUploadStatus MarkCompressed(long id, long compressedSize) =>
+        Update(id, current => current with { CompressedSize = compressedSize, UpdatedAt = DateTimeOffset.UtcNow });
+
+    public FileUploadStatus MarkThumbnailed(long id, ThumbnailBlobNames blobNames) =>
+        Update(id, current => current with { ThumbnailBlobNames = blobNames, UpdatedAt = DateTimeOffset.UtcNow });
+
     private FileUploadStatus Update(long id, Func<FileUploadStatus, FileUploadStatus> update)
     {
         while (true)

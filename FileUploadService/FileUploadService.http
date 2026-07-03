@@ -1,5 +1,6 @@
 @FileUploadService_HostAddress = http://localhost:5069
 @fileId = 0
+@sessionId = replace-with-session-id
 
 ### 1. Upload a file
 POST {{FileUploadService_HostAddress}}/api/files
@@ -21,5 +22,35 @@ GET {{FileUploadService_HostAddress}}/api/files/{{fileId}}
 
 ### 3. Get signed URL (redirects to Azure SAS URL)
 GET {{FileUploadService_HostAddress}}/api/files/{{fileId}}/download
+
+###
+
+### 4. Init a chunked upload session (large files)
+POST {{FileUploadService_HostAddress}}/api/files/sessions
+Content-Type: application/json
+
+{
+  "fileName": "large-video.mp4",
+  "totalSize": 52428800,
+  "totalChunks": 10
+}
+
+###
+
+### 5. Upload one chunk (replace @sessionId with id from step 4; repeat per chunk index)
+PUT {{FileUploadService_HostAddress}}/api/files/sessions/{{sessionId}}/chunks/0
+Content-Type: application/octet-stream
+
+< ./chunk-0.bin
+
+###
+
+### 6. Check session progress (resume support)
+GET {{FileUploadService_HostAddress}}/api/files/sessions/{{sessionId}}
+
+###
+
+### 7. Complete the session once all chunks are received
+POST {{FileUploadService_HostAddress}}/api/files/sessions/{{sessionId}}/complete
 
 ###
