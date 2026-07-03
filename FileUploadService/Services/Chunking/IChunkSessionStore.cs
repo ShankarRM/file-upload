@@ -14,4 +14,5 @@ public interface IChunkSessionStore
     ChunkSession? Get(string sessionId);
     ChunkSession MarkChunkReceived(string sessionId, int chunkIndex);
     void Remove(string sessionId);
+    IReadOnlyList<ChunkSession> RemoveExpired(TimeSpan maxAge);
 }

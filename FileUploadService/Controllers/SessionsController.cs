@@ -25,8 +25,12 @@ public sealed class SessionsController(
 {
     [HttpPost]
     [ProducesResponseType<InitSessionResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public ActionResult<InitSessionResponse> InitSession([FromBody] InitSessionRequest request)
     {
+        if (request.TotalSize <= 0 || request.TotalSize > options.Value.MaxFileSizeBytes)
+            return BadRequest($"TotalSize must be between 1 and {options.Value.MaxFileSizeBytes} bytes.");
+
         var sessionId = Guid.NewGuid().ToString("N");
         Directory.CreateDirectory(ResolveChunkPath());
         var chunkSize = options.Value.RecommendedChunkSizeBytes;

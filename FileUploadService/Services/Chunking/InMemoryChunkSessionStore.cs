@@ -31,4 +31,13 @@ public sealed class InMemoryChunkSessionStore : IChunkSessionStore
     }
 
     public void Remove(string sessionId) => _sessions.TryRemove(sessionId, out _);
+
+    public IReadOnlyList<ChunkSession> RemoveExpired(TimeSpan maxAge)
+    {
+        var cutoff = DateTimeOffset.UtcNow - maxAge;
+        var expired = _sessions.Values.Where(s => s.CreatedAt < cutoff).ToList();
+        foreach (var session in expired)
+            _sessions.TryRemove(session.SessionId, out _);
+        return expired;
+    }
 }
