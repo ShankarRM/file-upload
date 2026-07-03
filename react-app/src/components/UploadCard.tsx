@@ -139,6 +139,33 @@ export default function UploadCard({ entry }: Props) {
           )}
         </div>
       )}
+
+      {/* Thumbnail preview */}
+      {phase === UploadPhase.Done && status?.thumbnails && (
+        <div className="flex items-center gap-3 pt-1">
+          <a href={status.thumbnails.large} target="_blank" rel="noreferrer">
+            <img
+              src={status.thumbnails.xs}
+              alt="thumbnail"
+              className="w-14 h-14 object-cover rounded-lg border border-gray-200 cursor-pointer hover:opacity-80 transition-opacity"
+              title="Click to view large thumbnail"
+            />
+          </a>
+          <div className="text-xs text-gray-400 space-y-0.5">
+            <p>Thumbnails ready</p>
+            <a href={status.thumbnails.small} target="_blank" rel="noreferrer" className="text-blue-500 hover:underline block">Small</a>
+            <a href={status.thumbnails.large} target="_blank" rel="noreferrer" className="text-blue-500 hover:underline block">Large</a>
+          </div>
+        </div>
+      )}
+
+      {/* Compression savings */}
+      {phase === UploadPhase.Done && status?.compressedSize != null && (
+        <p className="text-xs text-green-600 bg-green-50 px-2 py-1 rounded">
+          Compressed: {formatBytes(status.compressedSize)}{' '}
+          ({Math.round((1 - status.compressedSize / status.length) * 100)}% savings)
+        </p>
+      )}
     </div>
   );
 }

@@ -2,6 +2,7 @@ using FileUploadService.Models;
 
 namespace FileUploadService.Services.Status;
 
+
 public interface IFileUploadStatusStore
 {
     FileUploadStatus Create(long id, string fileName, long length, DateTimeOffset createdAt);
@@ -15,4 +16,8 @@ public interface IFileUploadStatusStore
     FileUploadStatus MarkCompleted(long id, string storedPath);
 
     FileUploadStatus MarkFailed(long id, string error);
+
+    FileUploadStatus MarkCompressed(long id, long compressedSize);
+
+    FileUploadStatus MarkThumbnailed(long id, ThumbnailBlobNames blobNames);
 }

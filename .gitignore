@@ -6,3 +6,4 @@ FileUploadService/App_Data/
 *.user
 .idea/
 **/secrets.json
+article.md

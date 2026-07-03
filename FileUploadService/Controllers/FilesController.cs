@@ -59,16 +59,25 @@ public sealed class FilesController(
     {
         var status = statusStore.Get(id);
         if (status is null) return NotFound();
+        return Ok(InjectSasUrls(status));
+    }
 
-        if (status.State == FileUploadState.Completed && status.StoredPath is not null)
-        {
-            var sasUrl = blobService.GenerateSasUrl(
-                status.StoredPath,
-                TimeSpan.FromMinutes(blobOptions.Value.SasExpiryMinutes));
-            status = status with { DownloadUrl = sasUrl.ToString() };
-        }
+    /// <summary>Returns a short-lived SAS URL as JSON so clients can issue Range requests for resumable download.</summary>
+    [HttpGet("{id:long}/download-url")]
+    [ProducesResponseType<DownloadUrlResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public ActionResult<DownloadUrlResponse> GetDownloadUrl(long id)
+    {
+        var status = statusStore.Get(id);
+        if (status is null) return NotFound();
+        if (status.State != FileUploadState.Completed || status.StoredPath is null)
+            return Conflict("File is not yet available for download.");
 
-        return Ok(status);
+        var url = blobService.GenerateSasUrl(
+            status.StoredPath,
+            TimeSpan.FromMinutes(blobOptions.Value.SasExpiryMinutes));
+        return Ok(new DownloadUrlResponse(url.ToString(), status.Length));
     }
 
     /// <summary>Issues a 302 redirect to a short-lived Azure Blob SAS URL for direct download.</summary>
@@ -111,21 +120,31 @@ public sealed class FilesController(
 
         await foreach (var s in progressNotifier.WatchAsync(id, status, cancellationToken))
         {
-            var payload = s;
-            if (payload.State == FileUploadState.Completed && payload.StoredPath is not null)
-            {
-                var sasUrl = blobService.GenerateSasUrl(
-                    payload.StoredPath,
-                    TimeSpan.FromMinutes(blobOptions.Value.SasExpiryMinutes));
-                payload = payload with { DownloadUrl = sasUrl.ToString() };
-            }
-
-            var json = JsonSerializer.Serialize(payload, _sseJsonOptions);
+            var json = JsonSerializer.Serialize(InjectSasUrls(s), _sseJsonOptions);
             await Response.WriteAsync($"data: {json}\n\n", cancellationToken);
             await Response.Body.FlushAsync(cancellationToken);
 
             if (s.State is FileUploadState.Completed or FileUploadState.Failed)
                 break;
         }
+    }
+
+    private FileUploadStatus InjectSasUrls(FileUploadStatus status)
+    {
+        var expiry = TimeSpan.FromMinutes(blobOptions.Value.SasExpiryMinutes);
+
+        if (status.State == FileUploadState.Completed && status.StoredPath is not null)
+            status = status with { DownloadUrl = blobService.GenerateSasUrl(status.StoredPath, expiry).ToString() };
+
+        if (status.ThumbnailBlobNames is not null)
+            status = status with
+            {
+                Thumbnails = new ThumbnailUrls(
+                    blobService.GenerateSasUrl(status.ThumbnailBlobNames.Large, expiry).ToString(),
+                    blobService.GenerateSasUrl(status.ThumbnailBlobNames.Small, expiry).ToString(),
+                    blobService.GenerateSasUrl(status.ThumbnailBlobNames.Xs, expiry).ToString())
+            };
+
+        return status;
     }
 }

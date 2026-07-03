@@ -9,13 +9,17 @@ public sealed class JsonFileUploadStatusStore : IFileUploadStatusStore, IDisposa
     private sealed record PersistedStatus(
         long Id, string FileName, long Length, FileUploadState State,
         DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt,
-        string? StoredPath, string? Error)
+        string? StoredPath, string? Error,
+        long? CompressedSize = null,
+        ThumbnailBlobNames? ThumbnailBlobNames = null)
     {
         public FileUploadStatus ToStatus() =>
-            new(Id, FileName, Length, State, CreatedAt, UpdatedAt, StoredPath, Error);
+            new(Id, FileName, Length, State, CreatedAt, UpdatedAt, StoredPath, Error,
+                CompressedSize: CompressedSize, ThumbnailBlobNames: ThumbnailBlobNames);
 
         public static PersistedStatus FromStatus(FileUploadStatus s) =>
-            new(s.Id, s.FileName, s.Length, s.State, s.CreatedAt, s.UpdatedAt, s.StoredPath, s.Error);
+            new(s.Id, s.FileName, s.Length, s.State, s.CreatedAt, s.UpdatedAt, s.StoredPath, s.Error,
+                s.CompressedSize, s.ThumbnailBlobNames);
     }
 
     private static readonly JsonSerializerOptions _jsonOptions = new()
@@ -69,6 +73,12 @@ public sealed class JsonFileUploadStatusStore : IFileUploadStatusStore, IDisposa
 
     public FileUploadStatus MarkFailed(long id, string error) =>
         Update(id, s => s with { State = FileUploadState.Failed, UpdatedAt = DateTimeOffset.UtcNow, Error = error });
+
+    public FileUploadStatus MarkCompressed(long id, long compressedSize) =>
+        Update(id, s => s with { CompressedSize = compressedSize, UpdatedAt = DateTimeOffset.UtcNow });
+
+    public FileUploadStatus MarkThumbnailed(long id, ThumbnailBlobNames blobNames) =>
+        Update(id, s => s with { ThumbnailBlobNames = blobNames, UpdatedAt = DateTimeOffset.UtcNow });
 
     private FileUploadStatus Update(long id, Func<FileUploadStatus, FileUploadStatus> update)
     {

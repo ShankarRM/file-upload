@@ -1,16 +1,24 @@
-export enum FileUploadState {
-  Queued = 'Queued',
-  Processing = 'Processing',
-  Scanning = 'Scanning',
-  Completed = 'Completed',
-  Failed = 'Failed',
-}
+export const FileUploadState = {
+  Queued: 'Queued',
+  Processing: 'Processing',
+  Scanning: 'Scanning',
+  Completed: 'Completed',
+  Failed: 'Failed',
+} as const;
+export type FileUploadState = (typeof FileUploadState)[keyof typeof FileUploadState];
 
-export enum UploadPhase {
-  Uploading = 'uploading',
-  Processing = 'processing',
-  Done = 'done',
-  Error = 'error',
+export const UploadPhase = {
+  Uploading: 'uploading',
+  Processing: 'processing',
+  Done: 'done',
+  Error: 'error',
+} as const;
+export type UploadPhase = (typeof UploadPhase)[keyof typeof UploadPhase];
+
+export interface ThumbnailUrls {
+  large: string;
+  small: string;
+  xs: string;
 }
 
 export interface FileUploadStatus {
@@ -23,6 +31,38 @@ export interface FileUploadStatus {
   error?: string;
   downloadUrl?: string;
   scanProgress?: number;
+  compressedSize?: number;
+  thumbnails?: ThumbnailUrls;
+}
+
+export interface InitSessionRequest {
+  fileName: string;
+  totalSize: number;
+  totalChunks: number;
+}
+
+export interface InitSessionResponse {
+  sessionId: string;
+  recommendedChunkSizeBytes: number;
+}
+
+export interface ChunkAckResponse {
+  sessionId: string;
+  chunkIndex: number;
+  receivedChunks: number[];
+}
+
+export interface ChunkSession {
+  sessionId: string;
+  fileName: string;
+  totalSize: number;
+  totalChunks: number;
+  receivedChunks: number[];
+}
+
+export interface DownloadUrlResponse {
+  url: string;
+  size: number;
 }
 
 export interface FileUploadResponse {
