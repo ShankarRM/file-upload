@@ -8,7 +8,8 @@ public sealed class InMemoryChunkSessionStore : IChunkSessionStore
 
     public ChunkSession Create(string sessionId, string fileName, long totalSize, int totalChunks)
     {
-        var session = new ChunkSession(sessionId, fileName, totalSize, totalChunks, new HashSet<int>(), DateTimeOffset.UtcNow);
+        var now = DateTimeOffset.UtcNow;
+        var session = new ChunkSession(sessionId, fileName, totalSize, totalChunks, new HashSet<int>(), now, now);
         if (!_sessions.TryAdd(sessionId, session))
             throw new InvalidOperationException($"Chunk session '{sessionId}' already exists.");
         return session;
@@ -24,7 +25,7 @@ public sealed class InMemoryChunkSessionStore : IChunkSessionStore
                 throw new KeyNotFoundException($"Chunk session '{sessionId}' not found.");
 
             var updatedSet = new HashSet<int>(current.ReceivedChunks) { chunkIndex };
-            var next = current with { ReceivedChunks = updatedSet };
+            var next = current with { ReceivedChunks = updatedSet, LastActivityAt = DateTimeOffset.UtcNow };
             if (_sessions.TryUpdate(sessionId, next, current))
                 return next;
         }
@@ -35,7 +36,7 @@ public sealed class InMemoryChunkSessionStore : IChunkSessionStore
     public IReadOnlyList<ChunkSession> RemoveExpired(TimeSpan maxAge)
     {
         var cutoff = DateTimeOffset.UtcNow - maxAge;
-        var expired = _sessions.Values.Where(s => s.CreatedAt < cutoff).ToList();
+        var expired = _sessions.Values.Where(s => s.LastActivityAt < cutoff).ToList();
         foreach (var session in expired)
             _sessions.TryRemove(session.SessionId, out _);
         return expired;

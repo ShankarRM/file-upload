@@ -6,7 +6,8 @@ public sealed record ChunkSession(
     long TotalSize,
     int TotalChunks,
     IReadOnlySet<int> ReceivedChunks,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    DateTimeOffset LastActivityAt);
 
 public interface IChunkSessionStore
 {
